@@ -779,6 +779,10 @@ Hop Count               uint8_t  1     The number of hops this message has taken
 Inbound/Outbound        uint8_t  1     Boolean set to true if the connections in this message are inbound.
 ======================= ======== ===== ===================================================================
 
+The sending node sets *Hop Count* to 0, and each node that forwards the heartbeat adds 1. A node
+ignores a heartbeat whose *Hop Count* is above 10 and doesn't forward one whose count would go
+above 10, so no heartbeat is relayed more than 10 times.
+
 Connection Detail Records
 """""""""""""""""""""""""
 
