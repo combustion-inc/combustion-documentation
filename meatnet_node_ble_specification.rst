@@ -1204,8 +1204,7 @@ Fault ID   Name               Fault PC and Fault Info
                               SoftDevice for ``NRF_FAULT_ID_APP_MEMACC``.
 0x00004001 SDK error          PC of the failed error check. Info is the error code.
 0x00004002 SDK assert         PC of the failed assertion. Info is the source line.
-0x00005001 QP assert          An assertion in the QP real-time framework (``Q_onAssert``).
-                              PC holds the address of the module name in the firmware
+0x00005001 Framework assert   PC holds the address of the module name in the firmware
                               image. Info is the location within that module.
 0x00005002 Watchdog           The watchdog expired with no other fault recorded in that
                               boot. PC and Info are 0.
