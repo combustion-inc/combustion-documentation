@@ -1161,7 +1161,9 @@ Response Payload
 Value                 Format   Bytes Description
 ===================== ======== ===== ===============================================
 Node Serial Number    uint8_t  10    Serial number of the responding Node, in ASCII
-Uptime                uint64_t 8     Milliseconds since this boot
+Uptime                uint64_t 8     Milliseconds since this boot. Counted from the
+                                     Node's low-frequency clock, so it can run about
+                                     0.1% slow.
 Reset Reason          uint32_t 4     Why this boot happened: the nRF52 ``RESETREAS``
                                      register as read at boot. See below.
 Boot Count            uint16_t 2     Resets since the last power-on. 0 for the
@@ -1181,7 +1183,7 @@ of these bits:
 ========== ========= ==================================================
 Bit        Name      Reset source
 ========== ========= ==================================================
-0x00000001 RESETPIN  Reset pin
+0x00000001 RESETPIN  Reset pin, including an external watchdog on Nodes with one
 0x00000002 DOG       Watchdog
 0x00000004 SREQ      Software request, including after a firmware update
 0x00000008 LOCKUP    CPU lockup
