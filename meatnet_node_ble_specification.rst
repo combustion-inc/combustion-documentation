@@ -1140,8 +1140,9 @@ it recorded.
 The request names the target Node by serial number. A Node that is not the
 target relays the request to its other Node connections, and the target's
 response is relayed back the same way, so an App connected to any Node can
-query every Node on the network. The target answers each Request ID once, even
-if the request reaches it by more than one path.
+query every Node on the network. The target remembers the last four Request IDs
+it answered and answers each of them once, even if the request reaches it by
+more than one path. Use a new Request ID for each query.
 
 Nodes running firmware without this message ignore it and do not relay it.
 
@@ -1161,9 +1162,9 @@ Response Payload
 Value                 Format   Bytes Description
 ===================== ======== ===== ===============================================
 Node Serial Number    uint8_t  10    Serial number of the responding Node, in ASCII
-Uptime                uint64_t 8     Milliseconds since this boot. Counted from the
-                                     Node's low-frequency clock, so it can run about
-                                     0.1% slow.
+Uptime                uint64_t 8     Milliseconds since this boot. The Node's tick
+                                     interval rounds slightly long, so Uptime runs
+                                     about 0.1% slow.
 Reset Reason          uint32_t 4     Why this boot happened: the nRF52 ``RESETREAS``
                                      register as read at boot. See below.
 Boot Count            uint16_t 2     Resets since the last power-on. 0 for the
@@ -1202,18 +1203,27 @@ Fault ID   Name               Fault PC and Fault Info
 0x00000001 SoftDevice assert  PC of the assertion inside the SoftDevice. Info is 0.
 0x00001001 Memory access      PC of the faulting instruction. Info as defined by the
                               SoftDevice for ``NRF_FAULT_ID_APP_MEMACC``.
-0x00004001 SDK error          PC of the failed error check. Info is the error code.
-0x00004002 SDK assert         PC of the failed assertion. Info is the source line.
+0x00004001 SDK error          PC of the failed error check in debug builds, 0 in release
+                              builds. Info is the error code, or 0xDEADBEEF for an SDK
+                              assert (see 0x00004002).
+0x00004002 SDK assert         Not produced by current firmware: SDK asserts are enabled
+                              only in debug builds and are reported as 0x00004001.
 0x00005001 Framework assert   PC holds the address of the module name in the firmware
                               image. Info is the location within that module.
 0x00005002 Watchdog           The watchdog expired with no other fault recorded in that
-                              boot. PC and Info are 0.
+                              boot. PC and Info are 0. Not every watchdog reset is
+                              recorded: some hangs block the watchdog interrupt, and on
+                              Nodes with an external watchdog that one can reset the
+                              Node first (Reset Reason RESETPIN).
+0x00005003 Hard fault         PC of the faulting instruction. Info is the CPU's
+                              Configurable Fault Status Register (CFSR).
 ========== ================== ==========================================================
 
 The fault fields keep the most recent fault since power-on. Only the first
 fault of a boot is kept, because later ones usually follow from it. They
 survive every kind of reset except power-on and brownout, which clear them and
-reset Boot Count to 0.
+reset Boot Count to 0. A firmware update that changes the Node's memory layout
+also clears them: the new firmware starts again at Boot Count 0.
 
 
 .. _product_serial_number:
