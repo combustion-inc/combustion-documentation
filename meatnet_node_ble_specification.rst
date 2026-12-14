@@ -1215,8 +1215,9 @@ Fault ID   Name               Fault PC and Fault Info
                               recorded: some hangs block the watchdog interrupt, and on
                               Nodes with an external watchdog that one can reset the
                               Node first (Reset Reason RESETPIN).
-0x00005003 Hard fault         PC of the faulting instruction. Info is the CPU's
-                              Configurable Fault Status Register (CFSR).
+0x00005003 Hard fault         PC of the faulting instruction, or a later one for an
+                              imprecise bus fault; 0 if the stack had overflowed. Info
+                              is the CPU's Configurable Fault Status Register (CFSR).
 ========== ================== ==========================================================
 
 The fault fields keep the most recent fault since power-on. Only the first
