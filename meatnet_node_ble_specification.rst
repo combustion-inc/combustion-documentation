@@ -1130,6 +1130,103 @@ rewrite causes the reset Node to record the peer (not itself) as linked
 or unlinked.
 
 
+Node Debug Info (``0x7C``)
+**************************
+
+Reads diagnostic information from one Node: how long it has been running, why
+it last reset, how many times it has reset since power-on, and the last fault
+it recorded.
+
+The request names the target Node by serial number. A Node that is not the
+target relays the request to its other Node connections, and the target's
+response is relayed back the same way, so an App connected to any Node can
+query every Node on the network. The target remembers the last four Request IDs
+it answered and answers each of them once, even if the request reaches it by
+more than one path. Use a new Request ID for each query.
+
+Nodes running firmware without this message ignore it and do not relay it.
+
+Request Payload
+~~~~~~~~~~~~~~~
+
+===================== ======== ===== ===============================================
+Value                 Format   Bytes Description
+===================== ======== ===== ===============================================
+Node Serial Number    uint8_t  10    Serial number of the Node to query, in ASCII
+===================== ======== ===== ===============================================
+
+Response Payload
+~~~~~~~~~~~~~~~~
+
+===================== ======== ===== ===============================================
+Value                 Format   Bytes Description
+===================== ======== ===== ===============================================
+Node Serial Number    uint8_t  10    Serial number of the responding Node, in ASCII
+Uptime                uint64_t 8     Milliseconds since this boot. The Node's tick
+                                     interval rounds slightly long, so Uptime runs
+                                     about 0.1% slow.
+Reset Reason          uint32_t 4     Why this boot happened: the nRF52 ``RESETREAS``
+                                     register as read at boot. See below.
+Boot Count            uint16_t 2     Resets since the last power-on. 0 for the
+                                     power-on boot itself.
+Fault Valid           uint8_t  1     1 if the fault fields hold a fault, 0 if none
+                                     has been recorded since power-on.
+Fault Boot            uint16_t 2     Boot Count of the boot in which the fault
+                                     happened.
+Fault ID              uint32_t 4     Kind of fault. See below.
+Fault PC              uint32_t 4     Where the fault happened. See below.
+Fault Info            uint32_t 4     Further detail. See below.
+===================== ======== ===== ===============================================
+
+Reset Reason is 0 after a power-on or brownout. Otherwise it is a combination
+of these bits:
+
+========== ========= ==================================================
+Bit        Name      Reset source
+========== ========= ==================================================
+0x00000001 RESETPIN  Reset pin, including an external watchdog on Nodes with one
+0x00000002 DOG       Watchdog
+0x00000004 SREQ      Software request, including after a firmware update
+0x00000008 LOCKUP    CPU lockup
+0x00010000 OFF       Wake from System OFF by a GPIO
+0x00020000 LPCOMP    Wake from System OFF by the low-power comparator
+0x00040000 DIF       Wake from System OFF by the debug interface
+0x00080000 NFC       Wake from System OFF by an NFC field
+0x00100000 VBUS      Wake from System OFF by VBUS rising
+========== ========= ==================================================
+
+Fault ID is one of:
+
+========== ================== ==========================================================
+Fault ID   Name               Fault PC and Fault Info
+========== ================== ==========================================================
+0x00000001 SoftDevice assert  PC of the assertion inside the SoftDevice. Info is 0.
+0x00001001 Memory access      PC of the faulting instruction. Info as defined by the
+                              SoftDevice for ``NRF_FAULT_ID_APP_MEMACC``.
+0x00004001 SDK error          PC of the failed error check in debug builds, 0 in release
+                              builds. Info is the error code, or 0xDEADBEEF for an SDK
+                              assert (see 0x00004002).
+0x00004002 SDK assert         Not produced by current firmware: SDK asserts are enabled
+                              only in debug builds and are reported as 0x00004001.
+0x00005001 Framework assert   PC holds the address of the module name in the firmware
+                              image. Info is the location within that module.
+0x00005002 Watchdog           The watchdog expired with no other fault recorded in that
+                              boot. PC and Info are 0. Not every watchdog reset is
+                              recorded: some hangs block the watchdog interrupt, and on
+                              Nodes with an external watchdog that one can reset the
+                              Node first (Reset Reason RESETPIN).
+0x00005003 Hard fault         PC of the faulting instruction, or a later one for an
+                              imprecise bus fault; 0 if the stack had overflowed. Info
+                              is the CPU's Configurable Fault Status Register (CFSR).
+========== ================== ==========================================================
+
+The fault fields keep the most recent fault since power-on. Only the first
+fault of a boot is kept, because later ones usually follow from it. They
+survive every kind of reset except power-on and brownout, which clear them and
+reset Boot Count to 0. A firmware update that changes the Node's memory layout
+also clears them: the new firmware starts again at Boot Count 0.
+
+
 .. _product_serial_number:
 
 Product Serial Number
