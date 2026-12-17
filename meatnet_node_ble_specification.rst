@@ -1411,6 +1411,91 @@ holding only the Node ``ABCDEFGHIJ`` hashes to ``0x74F679ED396374B7`` with a
 count of 1.
 
 
+Clear All Links (``0x7E``)
+**************************
+
+.. warning::
+   This message is destructive. Every Node it reaches erases its entire link
+   table — every linked and unlinked device — and then disconnects from the
+   other Nodes. It reaches every Node on the network, including Nodes in a
+   neighboring home whose network has joined this one. There is no undo:
+   devices link again only by proximity linking, or one at a time with
+   `Link Device (0x75)`_. Confirm with the user before sending it, and ask
+   them to switch on every device they want cleared first.
+
+Starts every Node's link table over, for example when a table is corrupt or
+full. An App connected to any Node may send it; Nodes never originate it.
+
+The request carries a fixed confirmation code: the ASCII text
+``CLEAR ALL LINKS``, 15 bytes, without a terminator. A Node ignores a request
+whose payload is not exactly those 15 bytes, and does not relay it. The code
+keeps a corrupted message, or a fault in another command, from being taken for
+this one; it is not a password.
+
+A Node that receives a request with the code:
+
+#. Ignores it if it has already seen the Request ID, as for any relayed
+   message. Use a new Request ID for each clear.
+#. Relays it to all its other connections first, so it still reaches the Nodes
+   beyond.
+#. Erases its whole link table, linked and unlinked entries alike.
+#. Sends a response carrying its own serial number. The response is relayed
+   back across the network like other Node responses, so the App receives one
+   response from every Node the request reached. Success is ``1`` once the
+   Node has queued the erase, and ``0`` if it couldn't; a Node that answers
+   ``0`` keeps its links and its connections.
+#. About 15 seconds later, disconnects all its connections to other Nodes,
+   incoming and outgoing. Connections from Apps stay up, and so do connections
+   to Probes. A Node counts an incoming connection as an App until a
+   `Heartbeat Message (0x49)`_ with a *Hop Count* of 0 arrives on it.
+
+Collect responses for 10 seconds after sending the request. A Node disconnects
+from the other Nodes about 15 seconds after it receives the request, so
+responses relayed through it arrive within that window; responses after it may
+never arrive.
+
+After the disconnect no Node holds any links, so Nodes connect to each other
+again only by proximity linking.
+
+Nodes that miss the clear
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The clear carries no timestamp or generation number. A Node that misses it —
+because it is switched off, out of range, or runs firmware without this
+message — keeps its link table. Firmware without this message also does not
+relay it, so Nodes reachable only through such a Node miss it too. The next
+time a Node that missed the clear connects to one that cleared, the link-table
+sync (`Sync Link Table (0x7B)`_) copies its links back into the cleared Node,
+and from there they spread again. So can a link-table response or
+`Device Linked (0x77)`_ message that was already on its way when a Node
+cleared. Compare the Nodes that responded with the Nodes the user expects, and
+send the clear again once the missing ones are switched on and in range.
+
+Request Payload
+~~~~~~~~~~~~~~~
+
+===================== ======== ===== ===============================================
+Value                 Format   Bytes Description
+===================== ======== ===== ===============================================
+Confirmation Code     uint8_t  15    ASCII ``CLEAR ALL LINKS``
+                                     (``43 4C 45 41 52 20 41 4C 4C 20 4C 49 4E 4B 53``),
+                                     no terminator
+===================== ======== ===== ===============================================
+
+For example, the complete request with Request ID ``0x7E000001`` is::
+
+    CA FE BD A4 7E 01 00 00 7E 0F 43 4C 45 41 52 20 41 4C 4C 20 4C 49 4E 4B 53
+
+Response Payload
+~~~~~~~~~~~~~~~~
+
+===================== ======== ===== ===============================================
+Value                 Format   Bytes Description
+===================== ======== ===== ===============================================
+Node Serial Number    uint8_t  10    Serial number of the responding Node, in ASCII
+===================== ======== ===== ===============================================
+
+
 .. _product_serial_number:
 
 Product Serial Number
