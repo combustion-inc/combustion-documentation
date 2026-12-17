@@ -514,8 +514,8 @@ Probe Debug Info (``0x0D``)
 ***************************
 
 Reads diagnostic information from one Probe: how long it has been running, why
-it last reset, how many times it has reset since power-on, and the last fault
-it recorded.
+it last reset, how many times it has reset since power-on, the last fault it
+recorded, and its battery voltage.
 
 The request names the Probe by serial number. A Node connected directly to that
 Probe asks it with the Probe's own Probe Debug Info message and sends the
@@ -551,11 +551,15 @@ Uptime                uint32_t 4     Seconds since the Probe's current boot (not
                                      milliseconds as in Node Debug Info).
 Reset Reason          uint32_t 4     As in Node Debug Info.
 Boot Count            uint16_t 2     As in Node Debug Info.
-Fault Valid           uint8_t  1     As in Node Debug Info.
-Fault Boot            uint16_t 2     As in Node Debug Info.
-Fault ID              uint32_t 4     As in Node Debug Info.
+Fault Boot            uint8_t  1     Boot Count of the fault's boot, modulo 256
+                                     (one byte, where Node Debug Info has two).
+Fault ID              uint32_t 4     0 if no fault has been recorded since
+                                     power-on (there is no Fault Valid field);
+                                     otherwise as in Node Debug Info.
 Fault PC              uint32_t 4     As in Node Debug Info.
 Fault Info            uint32_t 4     As in Node Debug Info.
+Battery Voltage       uint16_t 2     The Probe's battery voltage in millivolts. 0
+                                     if not measured.
 ===================== ======== ===== ===============================================
 
 See `Node Debug Info <node_debug_info_>`_ for the values these fields take.
@@ -1224,8 +1228,8 @@ Node Debug Info (``0x7C``)
 **************************
 
 Reads diagnostic information from one Node: how long it has been running, why
-it last reset, how many times it has reset since power-on, and the last fault
-it recorded.
+it last reset, how many times it has reset since power-on, the last fault it
+recorded, and its battery voltage.
 
 The request names the target Node by serial number. A Node that is not the
 target relays the request to its other Node connections, and the target's
@@ -1266,7 +1270,13 @@ Fault Boot            uint16_t 2     Boot Count of the boot in which the fault
 Fault ID              uint32_t 4     Kind of fault. See below.
 Fault PC              uint32_t 4     Where the fault happened. See below.
 Fault Info            uint32_t 4     Further detail. See below.
+Battery Voltage       uint16_t 2     Battery voltage in millivolts. 0 if the Node
+                                     can't measure it or hasn't measured it since
+                                     this boot. See below.
 ===================== ======== ===== ===============================================
+
+Firmware from before Battery Voltage was added sends a payload 2 bytes shorter;
+read the missing field as 0.
 
 Reset Reason is 0 after a power-on or brownout. Otherwise it is a combination
 of these bits:
@@ -1315,6 +1325,19 @@ fault of a boot is kept, because later ones usually follow from it. They
 survive every kind of reset except power-on and brownout, which clear them and
 reset Boot Count to 0. A firmware update that changes the Node's memory layout
 also clears them: the new firmware starts again at Boot Count 0.
+
+Battery Voltage is the reading each Node already uses for its battery level:
+
+=========== ============================================================================
+Node        Battery Voltage
+=========== ============================================================================
+Gauge       Coin-cell voltage, filtered (a moving average of about four readings),
+            measured about once a minute.
+Booster     Battery voltage, measured every 5 seconds.
+Display     Battery voltage, measured every 5 seconds. It holds its last value while an
+            alarm sounds and while the battery is critically low.
+Engine      Battery pack voltage, measured every 60 seconds. A failed read gives 0.
+=========== ============================================================================
 
 
 Link Table Digest (``0x7D``)

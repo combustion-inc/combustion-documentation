@@ -447,10 +447,10 @@ Probe Debug Info (``0x0D``)
 ***************************
 
 Reads diagnostic information from the probe: how long it has been running, why
-it last reset, how many times it has reset since power-on, and the last fault
-it recorded. A MeatNet Node can ask a probe it is connected to on behalf of an
-App connected anywhere on the network (see Probe Debug Info in the Node BLE
-specification).
+it last reset, how many times it has reset since power-on, the last fault it
+recorded, and its battery voltage. A MeatNet Node can ask a probe it is
+connected to on behalf of an App connected anywhere on the network (see Probe
+Debug Info in the Node BLE specification).
 
 Probes running firmware without this message do not answer it.
 
@@ -471,14 +471,20 @@ Reset Reason          uint32_t 4     Why this boot happened: the nRF52 ``RESETRE
                                      brownout.
 Boot Count            uint16_t 2     Resets since the last power-on. 0 for the
                                      power-on boot itself.
-Fault Valid           uint8_t  1     1 if the fault fields hold a fault, 0 if none
-                                     has been recorded since power-on.
-Fault Boot            uint16_t 2     Boot Count of the boot in which the fault
-                                     happened.
-Fault ID              uint32_t 4     Kind of fault.
+Fault Boot            uint8_t  1     Boot Count of the boot in which the fault
+                                     happened, modulo 256.
+Fault ID              uint32_t 4     Kind of fault. 0 if none has been recorded
+                                     since power-on.
 Fault PC              uint32_t 4     Where the fault happened.
 Fault Info            uint32_t 4     Further detail.
+Battery Voltage       uint16_t 2     Battery voltage in millivolts. 0 if not
+                                     measured.
 ===================== ======== ===== ===============================================
+
+The payload is 25 bytes, the most a probe response can carry. Fields are
+little-endian, at byte offsets 0 (Uptime), 4 (Reset Reason), 8 (Boot Count),
+10 (Fault Boot), 11 (Fault ID), 15 (Fault PC), 19 (Fault Info) and 23 (Battery
+Voltage).
 
 Reset Reason bits, Fault IDs and the meaning of Fault PC and Fault Info are the
 same as in the Node Debug Info message, and the fault fields are kept the same
@@ -493,6 +499,12 @@ GitHub link:
 The probe differs from a Node in these ways:
 
 * Uptime is in seconds, where Node Debug Info gives milliseconds.
+* There is no Fault Valid field: Fault ID 0 means no fault has been recorded.
+  Fault Boot is one byte: once Boot Count passes 255, compare Fault Boot with
+  Boot Count modulo 256.
+* Battery Voltage comes from the measurement the probe takes with each
+  temperature sample, every 5 seconds. It is 0 until the first sample after a
+  boot.
 * The probe resets itself (Reset Reason ``SREQ``) in normal use: when it
   powers down in a charger and when it is taken out again (unless its
   `Power Mode`_ keeps it on), after Reset Thermometer, and when its battery is
