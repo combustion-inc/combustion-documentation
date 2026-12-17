@@ -443,6 +443,65 @@ Response Payload
 This response has no payload.
 
 
+Probe Debug Info (``0x0D``)
+***************************
+
+Reads diagnostic information from the probe: how long it has been running, why
+it last reset, how many times it has reset since power-on, and the last fault
+it recorded. A MeatNet Node can ask a probe it is connected to on behalf of an
+App connected anywhere on the network (see Probe Debug Info in the Node BLE
+specification).
+
+Probes running firmware without this message do not answer it.
+
+Request Payload
+~~~~~~~~~~~~~~~
+
+This request has no payload.
+
+Response Payload
+~~~~~~~~~~~~~~~~
+
+===================== ======== ===== ===============================================
+Value                 Format   Bytes Description
+===================== ======== ===== ===============================================
+Uptime                uint32_t 4     Seconds since this boot.
+Reset Reason          uint32_t 4     Why this boot happened: the nRF52 ``RESETREAS``
+                                     register as read at boot. 0 after a power-on or
+                                     brownout.
+Boot Count            uint16_t 2     Resets since the last power-on. 0 for the
+                                     power-on boot itself.
+Fault Valid           uint8_t  1     1 if the fault fields hold a fault, 0 if none
+                                     has been recorded since power-on.
+Fault Boot            uint16_t 2     Boot Count of the boot in which the fault
+                                     happened.
+Fault ID              uint32_t 4     Kind of fault.
+Fault PC              uint32_t 4     Where the fault happened.
+Fault Info            uint32_t 4     Further detail.
+===================== ======== ===== ===============================================
+
+Reset Reason bits, Fault IDs and the meaning of Fault PC and Fault Info are the
+same as in the Node Debug Info message, and the fault fields are kept the same
+way: the first fault of each boot, until the next power-on or brownout.
+
+Sphinx link:
+:ref:`See Node Debug Info <node_debug_info>`
+
+GitHub link:
+`See Node Debug Info <./meatnet_node_ble_specification.rst#node-debug-info-0x7c>`_
+
+The probe differs from a Node in these ways:
+
+* Uptime is in seconds, where Node Debug Info gives milliseconds.
+* The probe resets itself (Reset Reason ``SREQ``) in normal use: when it
+  powers down in a charger and when it is taken out again (unless its
+  `Power Mode`_ keeps it on), after Reset Thermometer, and when its battery is
+  critically low. Boot Count counts these, so a higher Boot Count alone does
+  not mean something went wrong; a new fault, or a Reset Reason of ``DOG`` or
+  ``LOCKUP``, does.
+* The probe has no external watchdog.
+
+
 Common Data Formats
 ###################
 
