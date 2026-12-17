@@ -1098,7 +1098,8 @@ Trigger sent by a Node to ask the recipient to pull the sender's link and
 unlink tables. The recipient acknowledges with a response of this same
 opcode and then issues its own `Read Linked Devices (0x73)`_ and
 `Read Unlinked Devices (0x74)`_ requests back to the sender, starting at
-page ``0``.
+page ``0``. A recipient that supports `Link Table Digest (0x7D)`_ asks for
+the sender's digest first and pulls only the lists that differ.
 
 This trigger exists so that a Node whose link table has been reset can
 recover from a peer that still holds the prior link state. Without it,
@@ -1133,6 +1134,77 @@ This substitution is what allows a reset Node to recover its link to a
 peer: the peer's table contains the reset Node's own serial, and the
 rewrite causes the reset Node to record the peer (not itself) as linked
 or unlinked.
+
+
+Link Table Digest (``0x7D``)
+****************************
+
+Asks a Node for a digest of its linked and unlinked lists, so the sender can
+tell which of its own lists differ before pulling any pages. A Node sends it
+to a peer when a link-table sync starts, and then pulls with
+`Read Unlinked Devices (0x74)`_ and `Read Linked Devices (0x73)`_ only the
+lists whose digest or count differs from its own, unlinked list first. If
+both match, it pulls nothing.
+
+Nodes running firmware without this message ignore it. The sender asks up to
+three times, 2 seconds apart; if no response arrives within 6 seconds of the
+first request, it pulls both lists.
+
+This message is sent directly from Node to Node and is not relayed.
+
+Request Payload
+~~~~~~~~~~~~~~~
+
+===================== ======== ===== ===============================================
+Value                 Format   Bytes Description
+===================== ======== ===== ===============================================
+Node Serial Number    uint8_t  10    Serial number of the requesting Node, in ASCII
+===================== ======== ===== ===============================================
+
+Response Payload
+~~~~~~~~~~~~~~~~
+
+===================== ======== ===== ===============================================
+Value                 Format   Bytes Description
+===================== ======== ===== ===============================================
+Node Serial Number    uint8_t  10    Serial number of the responding Node, in ASCII
+Linked Digest         uint64_t 8     Digest of the linked list. See below.
+Unlinked Digest       uint64_t 8     Digest of the unlinked list. See below.
+Linked Count          uint8_t  1     Devices covered by Linked Digest
+Unlinked Count        uint8_t  1     Devices covered by Unlinked Digest
+===================== ======== ===== ===============================================
+
+Digest
+~~~~~~
+
+Each digest is a 64-bit FNV-1a hash (offset basis ``0xCBF29CE484222325``,
+prime ``0x100000001B3``) of the devices in one list, as that list is served
+by `Read Linked Devices (0x73)`_ or `Read Unlinked Devices (0x74)`_. Each
+device is hashed once, even if the list holds more than one entry for it.
+Both Nodes compute it from their own side of the pair: the responder with
+the requester's serial from the request, the requester with the responder's
+serial from the response. The bytes hashed are, in order:
+
+#. For each device whose ``Product Type`` is not Probe, in ascending order of
+   its 10 serial bytes compared as unsigned bytes: ``0x01``, then the 10
+   serial bytes.
+#. For each Probe, in ascending order of serial number: ``0x02``, then the
+   4-byte serial number, little-endian.
+#. ``0x03``, if the list holds the other Node of the pair.
+
+The other Node of the pair adds only the ``0x03`` marker, because each
+side's entry names the other. These are left out entirely: an entry naming
+the computing Node itself, legacy entries (``Legacy`` = ``1``), and every
+entry's product type and timestamp. A merge never changes these for a device
+whose state already agrees, so two Nodes whose lists hold the same devices
+compute the same digest, in whatever order their entries are stored.
+
+The counts cover the devices hashed in steps 1 and 2. A list is pulled if
+either its digest or its count differs.
+
+For example, an empty list hashes to ``0xCBF29CE484222325``, and a list
+holding only the Node ``ABCDEFGHIJ`` hashes to ``0x74F679ED396374B7`` with a
+count of 1.
 
 
 .. _product_serial_number:
