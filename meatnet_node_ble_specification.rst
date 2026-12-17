@@ -24,6 +24,34 @@ at least one Probe connected to the MeatNet network is in Instant Read mode,
 the Node has an advertising interval of 100ms. Otherwise, the Node has an
 advertising interval of 250ms.
 
+.. _node_incoming_connections:
+
+Incoming Connections
+--------------------
+
+A Node keeps one of its 4 incoming connections free for phones and apps: it
+accepts at most 3 incoming connections from other MeatNet Nodes. While it holds
+3, it sets the *No Room For Nodes* bit in its own device-info advertisement and
+keeps transmitting Connectable advertising packets.
+
+The bit is bit 2 (mask ``0x02``) of the preferences byte, beside *High Radio
+Power*, in every Node product: Display Preferences, Booster Preferences, Gauge
+Preferences and Engine Preferences. See each product's BLE specification for
+where that byte sits in its advertisement.
+
+* A Node does not connect to a Node advertising *No Room For Nodes*, whether or
+  not the two are linked. The full Node can still connect to it, so a linked
+  pair still links, in the other direction.
+* Phones and apps ignore the bit.
+* Only connections from Nodes count. A connection counts once the Node on it has
+  sent a `Heartbeat Message (0x49)`_ with a *Hop Count* of 0. Apps don't send
+  Heartbeat messages.
+* The Node clears the bit as soon as fewer than 3 incoming Node connections
+  remain. It doesn't disconnect a Node to make room: a Node that was already
+  connecting when the bit was set can still take the fourth connection.
+* Nodes on older firmware neither set nor honor the bit, so they can still take
+  the fourth incoming connection of a Node that sets it.
+
 The format of the Advertising packet and scan response are shown in the
 following tables.
 

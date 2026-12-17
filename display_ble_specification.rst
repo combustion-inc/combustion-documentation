@@ -111,7 +111,9 @@ Display preferences are expressed in a packed 8-bit (1-byte) field:
 +======+===========================+
 | 1    | `High Radio Power`_       |
 +------+---------------------------+
-| 2-8  | Reserved                  |
+| 2    | `No Room For Nodes`_      |
++------+---------------------------+
+| 3-8  | Reserved                  |
 +------+---------------------------+
 
 High Radio Power
@@ -127,6 +129,28 @@ the device transmits at high radio power (+8 dBm) or normal power (+0 dBm).
 ||     || * ``0``: Normal power (+0 dBm)                  |
 ||     || * ``1``: High power (+8 dBm)                    |
 +------+--------------------------------------------------+
+
+No Room For Nodes
+*****************
+
+No Room For Nodes is expressed as a 1-bit boolean field. The Display sets it
+while it holds 3 incoming connections from other MeatNet Nodes, so that its
+fourth incoming connection stays free for phones and apps. Nodes do not connect
+to a Node advertising it; phones and apps ignore it.
+
++------+--------------------------------------------------+
+| Bit  | Description                                      |
++======+==================================================+
+|| 2   || No Room For Nodes:                              |
+||     || * ``0``: Other Nodes may connect                |
+||     || * ``1``: Other Nodes should not connect         |
++------+--------------------------------------------------+
+
+Sphinx link:
+:ref:`See MeatNet Node Incoming Connections <node_incoming_connections>`
+
+GitHub link:
+`See MeatNet Node Incoming Connections <./meatnet_node_ble_specification.rst#incoming-connections>`_
 
 Timer Status
 ------------
