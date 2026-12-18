@@ -50,10 +50,13 @@ where that byte sits in its advertisement.
   2 seconds; apps never do. This way Nodes that connect at the same time, as
   after a reboot, see the bit before any of them has identified itself.
 * The Node clears the bit as soon as fewer than 3 incoming Node connections
-  remain. It doesn't disconnect a Node to make room: Nodes that connect within
-  a fraction of a second of each other can still take the fourth connection.
-* Nodes on older firmware neither set nor honor the bit, so they can still take
-  the fourth incoming connection of a Node that sets it.
+  remain.
+* A Node can still get in, for example one that started connecting before the
+  bit was set. As soon as a fourth incoming connection identifies itself as a
+  Node, the Node disconnects it. Connections from apps are never disconnected.
+* Nodes on older firmware neither set nor honor the bit. One that connects to a
+  Node that sets it, when that Node already has 3 incoming Node connections, is
+  disconnected each time and reconnects until it is updated.
 
 The format of the Advertising packet and scan response are shown in the
 following tables.
