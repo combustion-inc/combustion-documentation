@@ -43,12 +43,15 @@ where that byte sits in its advertisement.
   not the two are linked. The full Node can still connect to it, so a linked
   pair still links, in the other direction.
 * Phones and apps ignore the bit.
-* Only connections from Nodes count. A connection counts once the Node on it has
-  sent a `Heartbeat Message (0x49)`_ with a *Hop Count* of 0. Apps don't send
-  Heartbeat messages.
+* Only connections from Nodes count. A new incoming connection counts for its
+  first 5 seconds, since it may be a Node that hasn't identified itself yet;
+  after that it counts only if the Node on it has sent a
+  `Heartbeat Message (0x49)`_ with a *Hop Count* of 0. Nodes send one every
+  2 seconds; apps never do. This way Nodes that connect at the same time, as
+  after a reboot, see the bit before any of them has identified itself.
 * The Node clears the bit as soon as fewer than 3 incoming Node connections
-  remain. It doesn't disconnect a Node to make room: a Node that was already
-  connecting when the bit was set can still take the fourth connection.
+  remain. It doesn't disconnect a Node to make room: Nodes that connect within
+  a fraction of a second of each other can still take the fourth connection.
 * Nodes on older firmware neither set nor honor the bit, so they can still take
   the fourth incoming connection of a Node that sets it.
 
