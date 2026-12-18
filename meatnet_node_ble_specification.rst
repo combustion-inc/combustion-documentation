@@ -560,8 +560,10 @@ Boot Count            uint16_t 2     As in Node Debug Info.
 Fault Boot            uint8_t  1     Boot Count of the fault's boot, modulo 256
                                      (one byte, where Node Debug Info has two).
 Fault ID              uint32_t 4     0 if no fault has been recorded since
-                                     power-on (there is no Fault Valid field);
-                                     otherwise as in Node Debug Info.
+                                     power-on or a firmware update that changed
+                                     the probe's memory layout (there is no
+                                     Fault Valid field); otherwise as in Node
+                                     Debug Info.
 Fault PC              uint32_t 4     As in Node Debug Info.
 Fault Info            uint32_t 4     As in Node Debug Info.
 Battery Voltage       uint16_t 2     The Probe's battery voltage in millivolts. 0
