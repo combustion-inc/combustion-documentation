@@ -482,7 +482,9 @@ Fault Info            uint32_t 4     Further detail.
 
 Reset Reason bits, Fault IDs and the meaning of Fault PC and Fault Info are the
 same as in the Node Debug Info message, and the fault fields are kept the same
-way: the first fault of each boot, until the next power-on or brownout.
+way: the first fault of each boot, until the next power-on or brownout, or a
+firmware update that changes the probe's memory layout (the new firmware starts
+again at Boot Count 0).
 
 Sphinx link:
 :ref:`See Node Debug Info <node_debug_info>`
