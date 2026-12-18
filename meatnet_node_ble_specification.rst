@@ -1438,7 +1438,8 @@ A Node that receives a request with the code:
    message. Use a new Request ID for each clear.
 #. Relays it to all its other connections first, so it still reaches the Nodes
    beyond.
-#. Erases its whole link table, linked and unlinked entries alike.
+#. Erases its whole link table, linked and unlinked entries alike. An Engine
+   also clears its control device, so it doesn't link it again at its next boot.
 #. Sends a response carrying its own serial number. The response is relayed
    back across the network like other Node responses, so the App receives one
    response from every Node the request reached. Success is ``1`` once the
