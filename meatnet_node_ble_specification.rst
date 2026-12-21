@@ -1448,23 +1448,31 @@ A Node that receives a request with the code:
    beyond.
 #. Erases its whole link table, linked and unlinked entries alike. An Engine
    also clears its control device, so it doesn't link it again at its next boot.
-#. Sends a response carrying its own serial number. The response is relayed
-   back across the network like other Node responses, so the App receives one
-   response from every Node the request reached. Success is ``1`` once the
-   Node has queued the erase, and ``0`` if it couldn't; a Node that answers
-   ``0`` keeps its links and its connections.
-#. About 15 seconds later, disconnects all its connections to other Nodes,
-   incoming and outgoing. Connections from Apps stay up, and so do connections
-   to Probes. A Node counts an incoming connection as an App until a
-   `Heartbeat Message (0x49)`_ with a *Hop Count* of 0 arrives on it.
+#. Sends a response carrying its own serial number once the erase has
+   finished. The response is relayed back across the network like other Node
+   responses, so the App receives one response from every Node the request
+   reached. Success is ``1`` if the Node erased its table, and ``0`` if the
+   erase could not start, failed, or did not finish within 5 seconds. A Node
+   that answers ``0`` keeps its links and its connections; send the clear again,
+   with a new Request ID.
+#. About 15 seconds after a successful erase, disconnects all its connections
+   to other Nodes, incoming and outgoing. Connections from Apps stay up, and so
+   do connections to Probes. A Node counts an incoming connection as an App
+   until a `Heartbeat Message (0x49)`_ with a *Hop Count* of 0 arrives on it.
 
-Collect responses for 10 seconds after sending the request. A Node disconnects
-from the other Nodes about 15 seconds after it receives the request, so
-responses relayed through it arrive within that window; responses after it may
-never arrive.
+Collect responses for 10 seconds after sending the request. A Node answers
+within about 5 seconds and disconnects from the other Nodes about 15 seconds
+after a successful erase, so responses relayed through it arrive within that
+window; responses after it may never arrive.
 
 After the disconnect no Node holds any links, so Nodes connect to each other
-again only by proximity linking.
+again only by proximity linking. Nodes out of proximity range of each other
+link again in separate groups, which do not merge by themselves, since a Node
+syncs links only with Nodes it is linked to. Some Nodes also switch themselves
+off two minutes after they last received Probe data, so a Node with no Probe
+linked may switch off before it links again. After a clear, guide the user to
+wake their devices and link any that do not reconnect with
+`Link Device (0x75)`_.
 
 Nodes that miss the clear
 ~~~~~~~~~~~~~~~~~~~~~~~~~
