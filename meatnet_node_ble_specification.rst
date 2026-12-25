@@ -566,9 +566,9 @@ Fault Info            uint32_t 4     As in Node Debug Info.
 
 See `Node Debug Info <node_debug_info_>`_ for the values these fields take.
 
-A Probe resets itself in normal use, for example when it goes into or comes out
-of a charger, so its Boot Count rises without anything going wrong. The Probe
-BLE specification describes this and the other differences from a Node.
+Like a Node, a Probe resets itself in normal use, for example when it goes into
+or comes out of a charger. The Probe BLE specification lists when, and its other
+differences from a Node.
 
 Device Connected (``0x40``)
 ***************************
@@ -1282,7 +1282,8 @@ Bit        Name      Reset source
 ========== ========= ==================================================
 0x00000001 RESETPIN  Reset pin, including an external watchdog on Nodes with one
 0x00000002 DOG       Watchdog
-0x00000004 SREQ      Software request, including after a firmware update
+0x00000004 SREQ      Software request: after a firmware update, a fault, or a
+                     restart in normal use (see below)
 0x00000008 LOCKUP    CPU lockup
 0x00010000 OFF       Wake from System OFF by a GPIO
 0x00020000 LPCOMP    Wake from System OFF by the low-power comparator
@@ -1320,7 +1321,26 @@ The fault fields keep the most recent fault since power-on. Only the first
 fault of a boot is kept, because later ones usually follow from it. They
 survive every kind of reset except power-on and brownout, which clear them and
 reset Boot Count to 0. A firmware update that changes the Node's memory layout
-also clears them: the new firmware starts again at Boot Count 0.
+also clears them: the new firmware starts again at Boot Count 0. An update that
+keeps the layout keeps them, so a fault from before the update still shows, and
+its Fault PC refers to the earlier firmware.
+
+Nodes reset themselves in normal use, so a higher Boot Count, or a Reset Reason
+of ``SREQ``, does not by itself mean something went wrong:
+
+* A Display resets when it is switched on after being switched off or timing
+  out.
+* A Booster resets when a probe is put in to charge, and again when it is taken
+  out, so each charge adds 2 to Boot Count. It also resets when it is switched
+  on after being switched off.
+* An Engine resets when its dial is turned, or its USB power changes, while it
+  is off.
+* A Gauge normally switches its own power off, so switching it on again is a
+  power-on.
+
+A Node that restarts after a hard fault also reports ``SREQ``. To tell the two
+apart, use the fault fields: the previous boot ended in a fault if Fault Valid is
+1 and Fault Boot is one less than Boot Count.
 
 
 Link Table Digest (``0x7D``)

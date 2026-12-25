@@ -495,13 +495,14 @@ GitHub link:
 The probe differs from a Node in these ways:
 
 * Uptime is in seconds, where Node Debug Info gives milliseconds.
-* The probe resets itself (Reset Reason ``SREQ``) in normal use: when it
-  powers down in a charger and when it is taken out again (unless its
-  `Power Mode`_ keeps it on), after Reset Thermometer, and when its battery is
-  critically low. Boot Count counts these, so a higher Boot Count alone does
-  not mean something went wrong; a new fault, or a Reset Reason of ``DOG`` or
-  ``LOCKUP``, does.
 * The probe has no external watchdog.
+
+Like a Node, the probe resets itself (Reset Reason ``SREQ``) in normal use:
+when it powers down in a charger and when it is taken out again (unless its
+`Power Mode`_ keeps it on), after Reset Thermometer, and when its battery is
+critically low. Boot Count counts these, so a higher Boot Count alone does not
+mean something went wrong. A restart after a hard fault also reports ``SREQ``;
+Node Debug Info describes how to use the fault fields to tell the two apart.
 
 
 Common Data Formats
