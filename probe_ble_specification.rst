@@ -513,9 +513,10 @@ Like a Node, the probe resets itself (Reset Reason ``SREQ``) in normal use:
 when it powers down in a charger and when it is taken out again (unless its
 `Power Mode`_ keeps it on), after Reset Thermometer, and when its battery is
 critically low. Boot Count counts these, so a higher Boot Count alone does not
-mean something went wrong. A restart after a hard fault also reports ``SREQ``:
-the previous boot ended in a fault if Fault ID is not 0 and Fault Boot is one
-less than Boot Count, modulo 256.
+mean something went wrong; a new fault, or a Reset Reason of ``DOG`` or
+``LOCKUP``, does. A restart after a hard fault also reports ``SREQ``: the
+previous boot ended in a fault if Fault ID is not 0 and Fault Boot is one less
+than Boot Count, modulo 256.
 
 
 Common Data Formats
