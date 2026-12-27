@@ -34,7 +34,7 @@ BLE 4.0 Advertisement Packet
 ========================== ===== ==================================
 Field                      Bytes Value
 ========================== ===== ==================================
-Manufacturer Specific Data 24    See `Manufacturer Specific Data`_.
+Manufacturer Specific Data 25    See `Manufacturer Specific Data`_.
 ========================== ===== ==================================
 
 BLE 4.0 Scan Response
@@ -64,7 +64,7 @@ Battery Percentage                 1     See `Battery Percentage`_.
 High-Low Alarm Status              4     See `High-Low Alarm Status`_.
 Gauge Preferences                  1     See `Gauge Preferences`_.
 Gauge ID                           1     See `Gauge ID`_.
-Reserved                           1     Reserved
+Reserved                           2     Reserved
 ================================== ===== =========================================
 
 
