@@ -62,6 +62,10 @@ along with device-specific advertisements for the Node itself.
 Every Node manufacturer-specific payload is 25 bytes. Device-specific formats
 shorter than that are padded with reserved bytes.
 
+Nodes running firmware older than the July 2026 releases advertise 24 bytes,
+without the final byte. Receivers must accept both lengths and treat a missing
+final byte as ``0``.
+
 Repeated Probe Data
 *******************
 
